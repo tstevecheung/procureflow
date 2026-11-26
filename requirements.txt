@@ -13,3 +13,6 @@ httpx2==2.16.2
 
 # Testing
 pytest==9.2.0
+
+# ASGI server
+uvicorn[standard]==0.54.0
