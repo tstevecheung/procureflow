@@ -1,9 +1,14 @@
 from decimal import Decimal
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from app.main import app
 from app.schemas.procurement_project import ProcurementProjectCreate
+
+
+client = TestClient(app)
 
 
 def test_create_procurement_project_with_valid_data():
@@ -70,3 +75,45 @@ def test_create_procurement_project_with_invalid_quantity_type(invalid_quantity)
             quantity=invalid_quantity,
             unit_of_measure="pcs",
         )
+
+
+def test_create_procurement_project_api_success():
+    response = client.post(
+        "/procurement-projects",
+        json={
+            "project_name": "US HDPE Bottle Procurement",
+            "product_name": "HDPE Bottle",
+            "quantity": "50000",
+            "unit_of_measure": "pcs",
+        },
+    )
+
+    assert response.status_code == 200
+
+    assert response.json() == {
+        "project_name": "US HDPE Bottle Procurement",
+        "product_name": "HDPE Bottle",
+        "quantity": "50000",
+        "unit_of_measure": "pcs",
+    }
+
+
+def test_create_procurement_project_api_with_invalid_quantity():
+    response = client.post(
+        "/procurement-projects",
+        json={
+            "project_name": "US HDPE Bottle Procurement",
+            "product_name": "HDPE Bottle",
+            "quantity": "-500",
+            "unit_of_measure": "pcs",
+        },
+    )
+
+    assert response.status_code == 422
+
+    assert response.json()["detail"][0]["type"] == "greater_than"
+
+    assert response.json()["detail"][0]["loc"] == [
+        "body",
+        "quantity",
+    ]
