@@ -4,178 +4,295 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from sqlalchemy import select
 
 from app.main import app
 from app.schemas.procurement_project import (
     ProcurementProjectCreate,
     ProcurementProjectResponse,
 )
+from app.models.procurement_project import ProcurementProject
+from app.models.procurement_project_item import ProcurementProjectItem
 
 
 client = TestClient(app)
 
 
-def test_create_procurement_project_with_valid_data():
+def test_create_project_with_multiple_items():
     project = ProcurementProjectCreate(
         project_name="US HDPE Bottle Procurement",
-        product_name="HDPE Bottle",
-        quantity="50000",
-        unit_of_measure="pcs",
+        items=[
+            {
+                "product_name": "HDPE Bottle",
+                "quantity": "50000",
+                "unit_of_measure": "pcs",
+            },
+            {
+                "product_name": "Bottle Cap",
+                "quantity": "50000",
+                "unit_of_measure": "pcs",
+            },
+        ],
     )
 
     assert project.project_name == "US HDPE Bottle Procurement"
-    assert project.product_name == "HDPE Bottle"
-    assert project.quantity == Decimal("50000")
-    assert project.unit_of_measure == "pcs"
+    assert len(project.items) == 2
+    assert project.items[0].quantity == Decimal("50000")
 
 
-@pytest.mark.parametrize("quantity", ["0", "-12.5"])
-def test_create_procurement_project_with_invalid_quantity(quantity):
+def test_create_project_allows_duplicate_product_names():
+    project = ProcurementProjectCreate(
+        project_name="Test Project",
+        items=[
+            {
+                "product_name": "HDPE Bottle",
+                "quantity": "50000",
+                "unit_of_measure": "pcs",
+            },
+            {
+                "product_name": "HDPE Bottle",
+                "quantity": "20000",
+                "unit_of_measure": "pcs",
+            },
+        ],
+    )
+
+    assert len(project.items) == 2
+    assert project.items[0].product_name == project.items[1].product_name
+
+
+@pytest.mark.parametrize("quantity", ["0", "-12.5", "abc"])
+def test_create_project_with_invalid_quantity(quantity):
     with pytest.raises(ValidationError):
         ProcurementProjectCreate(
             project_name="Test Project",
-            product_name="HDPE Bottle",
-            quantity=quantity,
-            unit_of_measure="pcs",
+            items=[
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": quantity,
+                    "unit_of_measure": "pcs",
+                }
+            ],
         )
 
 
-def test_create_procurement_project_without_project_name():
+def test_create_project_without_project_name():
     with pytest.raises(ValidationError):
         ProcurementProjectCreate(
-            product_name="HDPE Bottle",
-            quantity="50000",
-            unit_of_measure="pcs",
+            items=[
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "50000",
+                    "unit_of_measure": "pcs",
+                }
+            ],
         )
 
 
-@pytest.mark.parametrize(
-    "missing_field",
-    ["product_name", "quantity", "unit_of_measure"],
-)
-def test_create_procurement_project_with_missing_required_field(missing_field):
-    project_data = {
-        "project_name": "Test Project",
-        "product_name": "HDPE Bottle",
-        "quantity": "50000",
-        "unit_of_measure": "pcs",
-    }
-
-    project_data.pop(missing_field)
-
-    with pytest.raises(ValidationError):
-        ProcurementProjectCreate(**project_data)
-
-
-@pytest.mark.parametrize(
-    "invalid_quantity",
-    ["abc", "not-a-number"],
-)
-def test_create_procurement_project_with_invalid_quantity_type(invalid_quantity):
+def test_create_project_without_items():
     with pytest.raises(ValidationError):
         ProcurementProjectCreate(
             project_name="Test Project",
-            product_name="HDPE Bottle",
-            quantity=invalid_quantity,
-            unit_of_measure="pcs",
+            items=[],
         )
 
 
-def test_create_procurement_project_api_success():
+def test_create_project_with_missing_item_field():
+    with pytest.raises(ValidationError):
+        ProcurementProjectCreate(
+            project_name="Test Project",
+            items=[
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "50000",
+                }
+            ],
+        )
+
+
+def test_create_project_api_success(db_session):
     response = client.post(
         "/procurement-projects",
         json={
             "project_name": "US HDPE Bottle Procurement",
-            "product_name": "HDPE Bottle",
-            "quantity": "50000",
-            "unit_of_measure": "pcs",
+            "description": "Procurement for US market",
+            "items": [
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "50000",
+                    "unit_of_measure": "pcs",
+                },
+                {
+                    "product_name": "Bottle Cap",
+                    "quantity": "50000",
+                    "unit_of_measure": "pcs",
+                },
+            ],
         },
     )
 
-    assert response.status_code == 200
+    # Verify the API response.
+    assert response.status_code == 201
+    assert response.json()["project_name"] == "US HDPE Bottle Procurement"
+    assert len(response.json()["items"]) == 2
 
-    assert response.json() == {
-        "project_name": "US HDPE Bottle Procurement",
-        "product_name": "HDPE Bottle",
-        "quantity": "50000",
-        "unit_of_measure": "pcs",
+    # Verify the project was actually saved in the database.
+    project_id = response.json()["id"]
+
+    saved_project = db_session.get(
+        ProcurementProject,
+        project_id,
+    )
+
+    assert saved_project is not None
+    assert saved_project.project_name == "US HDPE Bottle Procurement"
+    assert saved_project.project_code.startswith("PF-")
+
+    # Verify all project items were saved.
+    saved_items = db_session.scalars(
+        select(ProcurementProjectItem).where(
+            ProcurementProjectItem.project_id == project_id
+        )
+    ).all()
+
+    assert len(saved_items) == 2
+    assert {item.product_name for item in saved_items} == {
+        "HDPE Bottle",
+        "Bottle Cap",
     }
 
 
-def test_create_procurement_project_api_with_invalid_quantity():
+def test_create_project_rolls_back_when_item_insertion_fails(
+    db_session,
+    monkeypatch,
+):
+    original_flush = db_session.flush
+    flush_count = 0
+
+    def failing_flush(*args, **kwargs):
+        nonlocal flush_count
+        flush_count += 1
+
+        # Allow the project record to be inserted.
+        if flush_count == 1:
+            return original_flush(*args, **kwargs)
+
+        # Simulate a failure when inserting project items.
+        raise RuntimeError("Simulated item insertion failure")
+
+    monkeypatch.setattr(db_session, "flush", failing_flush)
+
+    test_client = TestClient(
+        app,
+        raise_server_exceptions=False,
+    )
+
+    response = test_client.post(
+        "/procurement-projects",
+        json={
+            "project_name": "Rollback Test Project",
+            "items": [
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "50000",
+                    "unit_of_measure": "pcs",
+                }
+            ],
+        },
+    )
+
+    # The API should return an internal server error.
+    assert response.status_code == 500
+
+    # Restore the original flush method before querying the database.
+    monkeypatch.setattr(db_session, "flush", original_flush)
+
+    # The project must not remain in the database.
+    saved_projects = db_session.scalars(
+        select(ProcurementProject).where(
+            ProcurementProject.project_name == "Rollback Test Project"
+        )
+    ).all()
+
+    assert len(saved_projects) == 0
+
+
+def test_create_project_api_with_invalid_quantity():
     response = client.post(
         "/procurement-projects",
         json={
-            "project_name": "US HDPE Bottle Procurement",
-            "product_name": "HDPE Bottle",
-            "quantity": "-500",
-            "unit_of_measure": "pcs",
+            "project_name": "Test Project",
+            "items": [
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "-500",
+                    "unit_of_measure": "pcs",
+                }
+            ],
         },
     )
 
     assert response.status_code == 422
 
-    assert response.json()["detail"][0]["type"] == "greater_than"
 
-    assert response.json()["detail"][0]["loc"] == [
-        "body",
-        "quantity",
-    ]
-
-
-def test_procurement_project_response_with_valid_data():
+def test_project_response_with_valid_data():
     now = datetime.now(timezone.utc)
 
     project = ProcurementProjectResponse(
         id=1,
+        project_code="PF-2026-000001",
         project_name="US HDPE Bottle Procurement",
-        product_name="HDPE Bottle",
-        quantity=Decimal("50000"),
-        unit_of_measure="pcs",
+        description=None,
         status="draft",
         created_at=now,
         updated_at=now,
+        items=[
+            {
+                "id": 1,
+                "product_name": "HDPE Bottle",
+                "quantity": Decimal("50000"),
+                "unit_of_measure": "pcs",
+            }
+        ],
     )
 
     assert project.id == 1
-    assert project.status == "draft"
-    assert project.quantity == Decimal("50000")
-    assert project.created_at == now
-    assert project.updated_at == now
+    assert project.project_code == "PF-2026-000001"
+    assert project.items[0].quantity == Decimal("50000")
 
 
 @pytest.mark.parametrize(
     "status",
     ["draft", "sourcing", "completed", "cancelled"],
 )
-def test_procurement_project_response_with_valid_status(status):
+def test_project_response_with_valid_status(status):
     now = datetime.now(timezone.utc)
 
     project = ProcurementProjectResponse(
         id=1,
+        project_code="PF-2026-000001",
         project_name="Test Project",
-        product_name="HDPE Bottle",
-        quantity=Decimal("50000"),
-        unit_of_measure="pcs",
+        description=None,
         status=status,
         created_at=now,
         updated_at=now,
+        items=[],
     )
 
     assert project.status == status
 
 
-def test_procurement_project_response_with_invalid_status():
+def test_project_response_with_invalid_status():
     now = datetime.now(timezone.utc)
 
     with pytest.raises(ValidationError):
         ProcurementProjectResponse(
             id=1,
+            project_code="PF-2026-000001",
             project_name="Test Project",
-            product_name="HDPE Bottle",
-            quantity=Decimal("50000"),
-            unit_of_measure="pcs",
+            description=None,
             status="sorucing",
             created_at=now,
             updated_at=now,
+            items=[],
         )

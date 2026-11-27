@@ -1,8 +1,28 @@
-from fastapi import FastAPI
+from datetime import datetime, timezone
 
-from app.schemas.procurement_project import ProcurementProjectCreate
+from fastapi import Depends, FastAPI
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db
+from app.models.procurement_project import ProcurementProject
+from app.models.procurement_project_item import ProcurementProjectItem
+from app.schemas.procurement_project import (
+    ProcurementProjectCreate,
+    ProcurementProjectResponse,
+)
 
 app = FastAPI()
+
+
+def generate_project_code(db: Session) -> str:
+    sequence_value = db.execute(
+        text("SELECT nextval('procurement_project_code_seq')")
+    ).scalar_one()
+
+    year = datetime.now(timezone.utc).year
+
+    return f"PF-{year}-{sequence_value:06d}"
 
 
 @app.get("/")
@@ -10,8 +30,70 @@ def root():
     return {"message": "ProcureFlow API is running"}
 
 
-@app.post("/procurement-projects")
+@app.post(
+    "/procurement-projects",
+    response_model=ProcurementProjectResponse,
+    status_code=201,
+)
 def create_procurement_project(
-    project: ProcurementProjectCreate
+    project: ProcurementProjectCreate,
+    db: Session = Depends(get_db),
 ):
-    return project
+    try:
+        # 1. Generate the project code
+        project_record = ProcurementProject(
+            project_code=generate_project_code(db),
+            project_name=project.project_name,
+            description=project.description,
+        )
+
+        # 2. Add the main project record
+        db.add(project_record)
+        db.flush()
+
+        # 3. Add all project items
+        item_records = []
+
+        for item in project.items:
+            item_record = ProcurementProjectItem(
+                project_id=project_record.id,
+                product_name=item.product_name,
+                quantity=item.quantity,
+                unit_of_measure=item.unit_of_measure,
+            )
+
+            db.add(item_record)
+            item_records.append(item_record)
+
+        # 4. Flush all item records
+        db.flush()
+
+        # 5. Commit the transaction
+        db.commit()
+
+        # 6. Refresh the project record
+        db.refresh(project_record)
+
+        # 7. Build the API response
+        return ProcurementProjectResponse(
+            id=project_record.id,
+            project_code=project_record.project_code,
+            project_name=project_record.project_name,
+            description=project_record.description,
+            status=project_record.status,
+            created_at=project_record.created_at,
+            updated_at=project_record.updated_at,
+            items=[
+                {
+                    "id": item.id,
+                    "product_name": item.product_name,
+                    "quantity": item.quantity,
+                    "unit_of_measure": item.unit_of_measure,
+                }
+                for item in item_records
+            ],
+        )
+
+    except Exception:
+        db.rollback()
+        raise
