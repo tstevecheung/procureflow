@@ -42,3 +42,12 @@ class ProcurementProjectResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     items: list[ProcurementProjectItemResponse]
+
+class ProcurementProjectListItem(BaseModel):
+    id: int
+    project_code: str
+    project_name: str
+    description: str | None
+    status: ProjectStatus
+    created_at: datetime
+    updated_at: datetime

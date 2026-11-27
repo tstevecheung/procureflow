@@ -162,6 +162,80 @@ def test_create_project_api_success(db_session):
     }
 
 
+def test_list_projects_api_success(db_session):
+    # Create two projects through the API.
+    for project_name in ["Project A", "Project B"]:
+        response = client.post(
+            "/procurement-projects",
+            json={
+                "project_name": project_name,
+                "items": [
+                    {
+                        "product_name": "HDPE Bottle",
+                        "quantity": "1000",
+                        "unit_of_measure": "pcs",
+                    }
+                ],
+            },
+        )
+        assert response.status_code == 201
+
+    # Request the project list.
+    response = client.get("/procurement-projects")
+
+    assert response.status_code == 200
+
+    projects = response.json()
+
+    assert len(projects) == 2
+    assert {project["project_name"] for project in projects} == {
+        "Project A",
+        "Project B",
+    }
+
+    # List responses should not contain project items.
+    for project in projects:
+        assert "items" not in project
+        assert "project_code" in project
+        assert "status" in project
+
+
+def test_list_projects_api_pagination(db_session):
+    # Create three projects.
+    for project_name in ["Project A", "Project B", "Project C"]:
+        response = client.post(
+            "/procurement-projects",
+            json={
+                "project_name": project_name,
+                "items": [
+                    {
+                        "product_name": "HDPE Bottle",
+                        "quantity": "1000",
+                        "unit_of_measure": "pcs",
+                    }
+                ],
+            },
+        )
+        assert response.status_code == 201
+
+    # Request only one project, skipping the newest one.
+    response = client.get(
+        "/procurement-projects",
+        params={"skip": 1, "limit": 1},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["project_name"] == "Project B"
+
+
+def test_list_projects_api_empty(db_session):
+    response = client.get("/procurement-projects")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
 def test_create_project_rolls_back_when_item_insertion_fails(
     db_session,
     monkeypatch,

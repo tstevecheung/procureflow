@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI
-from sqlalchemy import text
+from fastapi import Depends, FastAPI, Query
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -9,6 +9,7 @@ from app.models.procurement_project import ProcurementProject
 from app.models.procurement_project_item import ProcurementProjectItem
 from app.schemas.procurement_project import (
     ProcurementProjectCreate,
+    ProcurementProjectListItem,
     ProcurementProjectResponse,
 )
 
@@ -28,6 +29,38 @@ def generate_project_code(db: Session) -> str:
 @app.get("/")
 def root():
     return {"message": "ProcureFlow API is running"}
+
+
+@app.get(
+    "/procurement-projects",
+    response_model=list[ProcurementProjectListItem],
+)
+def list_procurement_projects(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    statement = (
+        select(ProcurementProject)
+        .order_by(ProcurementProject.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+
+    projects = db.scalars(statement).all()
+
+    return [
+        ProcurementProjectListItem(
+            id=project.id,
+            project_code=project.project_code,
+            project_name=project.project_name,
+            description=project.description,
+            status=project.status,
+            created_at=project.created_at,
+            updated_at=project.updated_at,
+        )
+        for project in projects
+    ]
 
 
 @app.post(
