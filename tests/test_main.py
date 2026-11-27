@@ -236,6 +236,83 @@ def test_list_projects_api_empty(db_session):
     assert response.json() == []
 
 
+def test_get_project_api_success(db_session):
+    # Create a project with two items.
+    create_response = client.post(
+        "/procurement-projects",
+        json={
+            "project_name": "Project Detail Test",
+            "description": "Testing project details",
+            "items": [
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "50000",
+                    "unit_of_measure": "pcs",
+                },
+                {
+                    "product_name": "Bottle Cap",
+                    "quantity": "50000",
+                    "unit_of_measure": "pcs",
+                },
+            ],
+        },
+    )
+
+    assert create_response.status_code == 201
+
+    project_id = create_response.json()["id"]
+
+    # Request project details.
+    response = client.get(
+        f"/procurement-projects/{project_id}"
+    )
+
+    assert response.status_code == 200
+
+    project = response.json()
+
+    assert project["id"] == project_id
+    assert project["project_name"] == "Project Detail Test"
+    assert project["description"] == "Testing project details"
+    assert len(project["items"]) == 2
+
+    assert {item["product_name"] for item in project["items"]} == {
+        "HDPE Bottle",
+        "Bottle Cap",
+    }
+
+
+def test_get_project_api_not_found(db_session):
+    response = client.get("/procurement-projects/999999")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Procurement project not found"
+
+
+def test_get_project_api_without_items(db_session):
+    # Create a project directly in the database without items.
+    project = ProcurementProject(
+        project_code="PF-2026-999999",
+        project_name="Project Without Items",
+        description="Testing an empty item list",
+    )
+
+    db_session.add(project)
+    db_session.flush()
+
+    # Request project details.
+    response = client.get(
+        f"/procurement-projects/{project.id}"
+    )
+
+    assert response.status_code == 200
+
+    project_data = response.json()
+
+    assert project_data["project_name"] == "Project Without Items"
+    assert project_data["items"] == []
+
+
 def test_create_project_rolls_back_when_item_insertion_fails(
     db_session,
     monkeypatch,

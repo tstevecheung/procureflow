@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -61,6 +61,52 @@ def list_procurement_projects(
         )
         for project in projects
     ]
+
+
+@app.get(
+    "/procurement-projects/{project_id}",
+    response_model=ProcurementProjectResponse,
+)
+def get_procurement_project(
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    # 1. Find the project.
+    project = db.get(ProcurementProject, project_id)
+
+    # 2. Return 404 if the project does not exist.
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Procurement project not found",
+        )
+
+    # 3. Find all items belonging to the project.
+    statement = select(ProcurementProjectItem).where(
+        ProcurementProjectItem.project_id == project_id
+    )
+
+    items = db.scalars(statement).all()
+
+    # 4. Build the detailed project response.
+    return ProcurementProjectResponse(
+        id=project.id,
+        project_code=project.project_code,
+        project_name=project.project_name,
+        description=project.description,
+        status=project.status,
+        created_at=project.created_at,
+        updated_at=project.updated_at,
+        items=[
+            {
+                "id": item.id,
+                "product_name": item.product_name,
+                "quantity": item.quantity,
+                "unit_of_measure": item.unit_of_measure,
+            }
+            for item in items
+        ],
+    )
 
 
 @app.post(
