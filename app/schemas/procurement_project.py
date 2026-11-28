@@ -51,3 +51,7 @@ class ProcurementProjectListItem(BaseModel):
     status: ProjectStatus
     created_at: datetime
     updated_at: datetime
+
+
+class ProcurementProjectStatusUpdate(BaseModel):
+    status: ProjectStatus

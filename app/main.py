@@ -11,6 +11,7 @@ from app.schemas.procurement_project import (
     ProcurementProjectCreate,
     ProcurementProjectListItem,
     ProcurementProjectResponse,
+    ProcurementProjectStatusUpdate,
 )
 
 app = FastAPI()
@@ -106,6 +107,48 @@ def get_procurement_project(
             }
             for item in items
         ],
+    )
+
+
+@app.patch(
+    "/procurement-projects/{project_id}/status",
+    response_model=ProcurementProjectListItem,
+)
+def update_procurement_project_status(
+    project_id: int,
+    status_update: ProcurementProjectStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    # 1. Find the project.
+    project = db.get(ProcurementProject, project_id)
+
+    # 2. Return 404 if the project does not exist.
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Procurement project not found",
+        )
+
+    # 3. Update the project status.
+    project.status = status_update.status
+
+    # 4. Commit the database transaction.
+    try:
+        db.commit()
+        db.refresh(project)
+    except Exception:
+        db.rollback()
+        raise
+
+    # 5. Return the updated project.
+    return ProcurementProjectListItem(
+        id=project.id,
+        project_code=project.project_code,
+        project_name=project.project_name,
+        description=project.description,
+        status=project.status,
+        created_at=project.created_at,
+        updated_at=project.updated_at,
     )
 
 

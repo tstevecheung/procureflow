@@ -313,6 +313,93 @@ def test_get_project_api_without_items(db_session):
     assert project_data["items"] == []
 
 
+
+def test_update_project_status_api_success(db_session):
+    # Create a project.
+    create_response = client.post(
+        "/procurement-projects",
+        json={
+            "project_name": "Status Update Test",
+            "items": [
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "1000",
+                    "unit_of_measure": "pcs",
+                }
+            ],
+        },
+    )
+
+    assert create_response.status_code == 201
+
+    project_id = create_response.json()["id"]
+
+    # Update the project status.
+    response = client.patch(
+        f"/procurement-projects/{project_id}/status",
+        json={"status": "sourcing"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == project_id
+    assert response.json()["status"] == "sourcing"
+
+    # Verify the status was saved in the database.
+    saved_project = db_session.get(
+        ProcurementProject,
+        project_id,
+    )
+
+    assert saved_project.status == "sourcing"
+
+
+def test_update_project_status_api_invalid_status(db_session):
+    # Create a project.
+    create_response = client.post(
+        "/procurement-projects",
+        json={
+            "project_name": "Invalid Status Test",
+            "items": [
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "1000",
+                    "unit_of_measure": "pcs",
+                }
+            ],
+        },
+    )
+
+    assert create_response.status_code == 201
+
+    project_id = create_response.json()["id"]
+
+    # Try to update using an invalid status.
+    response = client.patch(
+        f"/procurement-projects/{project_id}/status",
+        json={"status": "pending"},
+    )
+
+    assert response.status_code == 422
+
+    # Verify the original status remains unchanged.
+    saved_project = db_session.get(
+        ProcurementProject,
+        project_id,
+    )
+
+    assert saved_project.status == "draft"
+
+
+def test_update_project_status_api_not_found(db_session):
+    response = client.patch(
+        "/procurement-projects/999999/status",
+        json={"status": "sourcing"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Procurement project not found"
+
+
 def test_create_project_rolls_back_when_item_insertion_fails(
     db_session,
     monkeypatch,
