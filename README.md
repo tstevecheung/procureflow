@@ -2,409 +2,489 @@
 
 **AI-Powered Global Procurement Intelligence & Supplier Management Platform**
 
-ProcureFlow is a configurable, industry-aware global procurement platform designed to help businesses discover, qualify, evaluate, compare, and manage suppliers worldwide.
+ProcureFlow is a buyer-side procurement management and decision-support platform designed to help businesses manage global sourcing projects through structured procurement workflows, supplier qualification, evidence-based evaluation, and traceable decisions.
 
-The platform aims to improve procurement decision-making through supplier qualification, compliance verification, quality assessment, dynamic cost analysis, commercial evaluation, and supply chain risk management.
-
-ProcureFlow is designed to adapt to different industries, products, target markets, and customer business models rather than relying on a single fixed procurement standard.
-
-> **Project Status:** Under Active Development
+The project is being developed incrementally, starting with a functional backend MVP focused on procurement projects and their product items.
 
 ---
 
-## 1. Project Vision
+## 1. Project Overview
 
-Global procurement involves much more than finding suppliers and comparing product prices.
+### Vision
 
-Businesses need to evaluate supplier compliance, product quality, manufacturing capabilities, certifications, production reliability, development costs, logistics expenses, and supply chain risks.
+ProcureFlow aims to help small and medium-sized businesses manage global procurement more systematically.
 
-Different businesses also have different procurement priorities. Large enterprises may prioritize quality consistency and supply stability, while startups may place greater emphasis on initial investment and cost efficiency.
+The long-term vision is to provide a platform for:
 
-ProcureFlow aims to provide a configurable platform that helps businesses make informed global sourcing decisions based on their specific requirements.
+- Global supplier discovery and management.
+- Supplier qualification and verification.
+- Compliance and certification evidence management.
+- Factory capability and quality assessment.
+- Sample evaluation and production validation.
+- Quotation comparison and total procurement cost analysis.
+- Supplier risk assessment and sourcing decisions.
 
-The platform is designed to support suppliers worldwide, including Asia, Europe, North America, South America, the Middle East, and other regions.
+The initial industry focus is industrial packaging procurement, including HDPE plastic bottles, caps, and related products.
 
----
+The underlying product design is intended to support expansion into other industries and global markets.
 
-## 2. Core Product Principles
+### Product Positioning
 
-### 2.1 Supplier Qualification First
+ProcureFlow is designed as a buyer-side procurement management and decision-support platform.
 
-Suppliers must meet applicable mandatory compliance, certification, quality, and manufacturing requirements before being considered for commercial comparison.
-
-Low prices or fast delivery must not compensate for fundamental compliance or quality failures.
-
-### 2.2 Compliance Before Cost
-
-Regulatory compliance and applicable product safety requirements are essential qualification criteria.
-
-Requirements depend on the product, industry, intended use, and target market.
-
-### 2.3 Quality Before Price
-
-Supplier quality management systems, inspection procedures, production consistency, and product quality must be evaluated before commercial competitiveness.
-
-### 2.4 Verification Before Trust
-
-Supplier-provided certificates, test reports, and quality documents must not automatically be treated as verified evidence.
-
-Buyers should independently verify relevant documents and supplier capabilities through appropriate methods, including factory audits, third-party inspections, laboratory testing, and other evidence-based checks.
-
-### 2.5 Configurable, Industry-Aware Procurement
-
-Procurement requirements, compliance standards, quality criteria, and cost structures must be adaptable to different products, industries, target markets, and customer business models.
-
-### 2.6 Human-Centered Decision Support
-
-AI and automated scoring should assist procurement professionals by organizing information, identifying risks, and presenting recommendations.
-
-Final supplier selection and commercial decisions remain under human control.
-
-### 2.7 Supply Chain Resilience
-
-Businesses should be able to evaluate alternative suppliers, manage supplier dependency, and prepare backup sourcing strategies such as Plan B and Plan C.
+It is not intended to operate as a public supplier transaction marketplace or replace enterprise ERP and accounting systems.
 
 ---
 
-## 3. Core Procurement Workflow
+## 2. Current Development Status
 
-ProcureFlow is designed around a structured supplier qualification and procurement workflow.
+**Current stage: Backend MVP**
 
-1. **Supplier Pre-Qualification**
-   - Collect supplier profiles, certifications, compliance documents, quality information, and manufacturing capabilities.
+The foundational backend and core procurement project management functionality have been implemented.
 
-2. **Supplier Verification & Factory Audit**
-   - Review document authenticity, verify relevant certifications, assess factory operations, and evaluate manufacturing capabilities.
+### Implemented
 
-3. **Sample Evaluation**
-   - Review product specifications, materials, samples, manufacturing processes, and test results.
+- FastAPI application foundation.
+- PostgreSQL database integration.
+- SQLAlchemy ORM models.
+- Procurement project and project item data models.
+- Project creation with transactional database operations.
+- Automatic procurement project code generation.
+- Paginated procurement project listing.
+- Procurement project detail retrieval.
+- Procurement project status updates.
+- Project item creation, partial updates, and deletion.
+- Database-backed API integration tests.
+- Separate automated testing database.
+- Product requirements and database design documentation.
 
-4. **Production Validation**
-   - Evaluate trial production, process controls, inspection procedures, and production consistency.
+### Not Yet Implemented
 
-5. **Commercial Evaluation**
-   - Compare quotations, total procurement costs, delivery conditions, payment terms, innovation capabilities, and service quality.
+The following capabilities are part of the longer-term product roadmap:
 
-6. **Supplier Selection & Risk Management**
-   - Support supplier selection, alternative sourcing strategies, supplier performance monitoring, and supply chain risk management.
+- Supplier master data management.
+- Factory and manufacturing capability management.
+- Supplier qualification workflows.
+- Compliance and certification evidence management.
+- Evidence verification and version control.
+- Factory audits and quality assessments.
+- Sample evaluation and production validation.
+- Supplier quotation and commercial comparison.
+- Total Cost of Ownership (TCO) analysis.
+- Supplier selection and risk management.
+- AI-assisted procurement intelligence.
 
-Mandatory qualification requirements must be satisfied before a supplier proceeds to the relevant commercial evaluation stage.
+These are planned capabilities, not currently implemented features.
 
 ---
 
-## 4. Key Features
+## 3. Implemented API Features
 
-### Global Supplier Management
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | API health response |
+| POST | `/procurement-projects` | Create a procurement project with product items |
+| GET | `/procurement-projects` | Retrieve a paginated project list |
+| GET | `/procurement-projects/{project_id}` | Retrieve project details and associated items |
+| PATCH | `/procurement-projects/{project_id}/status` | Update project status |
+| POST | `/procurement-projects/{project_id}/items` | Add a product item to a project |
+| PATCH | `/procurement-projects/{project_id}/items/{item_id}` | Partially update a project item |
+| DELETE | `/procurement-projects/{project_id}/items/{item_id}` | Delete a project item |
 
-- Manage suppliers across different countries and regions.
-- Maintain supplier profiles and business information.
-- Search and filter suppliers by location, industry, product, and capabilities.
-- Track supplier relationships and historical performance.
+### API Design and Business Rules
 
-### Compliance & Certification Management
+- Project codes are generated automatically using the format `PF-{YEAR}-{SEQUENCE}`.
+- Project creation requires at least one product item.
+- Project and item creation are handled within a database transaction.
+- Project listing supports pagination through `skip` and `limit`.
+- Project status values are restricted to `draft`, `sourcing`, `completed`, and `cancelled`.
+- Product quantities must be greater than zero.
+- Item updates support partial updates.
+- Item updates and deletions verify that the item belongs to the specified project.
+- Missing projects and items return appropriate HTTP 404 responses.
+- Invalid request data is rejected through API validation.
 
-- Maintain supplier certification records.
-- Track regulatory and product-specific compliance requirements.
-- Store supporting documents and verification records.
-- Monitor certification validity and expiration.
-- Support buyer verification and factory audit workflows.
+---
 
-### Quality Assurance & Manufacturing Evaluation
+## 4. Core Business Principles
 
-- Evaluate supplier quality management systems.
-- Maintain incoming, in-process, and outgoing quality inspection records.
-- Track AQL inspection results where applicable.
-- Evaluate sample quality and production consistency.
-- Maintain manufacturing capability and production validation records.
+ProcureFlow is designed around evidence-based procurement rather than price-only supplier selection.
 
-### Dynamic Cost Analysis
+### 4.1 Supplier Qualification First
 
-Support configurable procurement cost structures, including:
+Mandatory supplier qualification requirements must be satisfied before commercial evaluation.
 
-- Product unit prices.
-- Mold design and manufacturing costs.
-- Product development and engineering costs.
-- Sample production costs.
-- Certification and laboratory testing costs.
-- Factory audit and inspection costs.
-- Domestic and international transportation.
-- Shipping insurance and customs clearance.
-- Import duties and applicable taxes.
-- Warehousing and inventory costs.
-- Currency conversion and financial costs.
+### 4.2 Compliance Before Cost
 
-Cost items may be configured according to individual procurement projects, with different calculation methods, currencies, units, and allocation rules.
+A supplier that fails mandatory compliance requirements must not be selected simply because its price is lower.
 
-### Supplier Evaluation & Comparison
+### 4.3 Quality Before Price
 
-- Compare qualified suppliers across multiple dimensions.
-- Support customer-specific evaluation criteria and weighting.
-- Evaluate cost, quality, delivery, innovation, and service.
-- Maintain evidence and explanations behind evaluation results.
-- Support supplier shortlisting and sourcing decisions.
+Quality requirements and manufacturing capabilities must be considered before commercial advantages.
 
-### Supply Chain Risk Management
+### 4.4 Verification Before Trust
 
-- Identify supplier and sourcing risks.
-- Monitor supplier performance and delivery reliability.
-- Support alternative suppliers and backup sourcing strategies.
-- Maintain Plan B and Plan C sourcing options.
-- Support ongoing supplier relationship management.
+Supplier-provided certificates and documents must not automatically be treated as verified evidence.
 
-### AI-Powered Procurement (Planned)
+Document authenticity, validity, scope, and applicability are separate considerations.
 
-- AI-assisted supplier document analysis.
-- Intelligent quotation comparison.
-- Compliance and supplier risk insights.
-- Procurement knowledge assistant using RAG.
-- AI-supported procurement workflows and agents.
+### 4.5 Project-Specific Evaluation
 
-AI-generated assessments are decision-support information and do not replace independent verification or human judgment.
+Supplier qualification and evaluation results must be assessed in the context of the relevant procurement project, product, intended use, and target market.
+
+### 4.6 Human-Controlled Decisions
+
+AI may assist with research, document extraction, comparison, and risk identification.
+
+Final evidence verification, supplier qualification, and procurement decisions remain subject to human review.
 
 ---
 
 ## 5. Technology Stack
 
-| Category | Technology |
+| Component | Technology |
 |---|---|
-| Programming Language | Python |
-| Backend Framework | FastAPI |
-| Database | PostgreSQL (Planned) |
-| ORM | SQLAlchemy |
-| Database Driver | Psycopg |
-| Testing | Pytest, HTTPX |
-| AI Integration | LLM, RAG, AI Agents (Planned) |
-| Version Control | Git, GitHub |
-| Containerization | Docker (Planned) |
-| Frontend | React, TypeScript (Planned) |
+| Programming Language | Python 3.15.2 |
+| Web Framework | FastAPI 0.165.0 |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy 2.1.9 |
+| PostgreSQL Driver | Psycopg 3.3.9 |
+| ASGI Server | Uvicorn 0.54.0 |
+| Data Validation | Pydantic |
+| HTTP Client / API Testing | HTTPX 0.28.1 |
+| Automated Testing | Pytest 9.2.0 |
+| Environment Configuration | python-dotenv 1.2.4 |
+| Version Control | Git and GitHub |
+
+### Planned Technologies
+
+The following technologies may be introduced in later development phases:
+
+- React and TypeScript for the frontend.
+- Docker for application deployment.
+- LLM and Retrieval-Augmented Generation (RAG) for AI-assisted procurement.
+- AI agents for selected research and workflow assistance.
+
+They are not part of the currently implemented backend stack.
 
 ---
 
-## 6. Planned System Architecture
+## 6. System Architecture
 
-The system is intended to follow a modular, configuration-driven architecture.
+The current implementation follows a modular backend structure.
 
 ```text
-Client / Frontend
-       |
-       v
-    FastAPI
-       |
-       v
- Application Layer
-       |
-       v
-    Business Logic
-       |
-       +---------------------------+
-       |            |              |
-       v            v              v
- Requirement   Supplier         Cost &
-   Engine     Qualification   Evaluation
-                  Engine        Engine
-       |            |              |
-       +------------+--------------+
-                    |
-                    v
-             Risk & Decision
-              Support Engine
-                    |
-                    v
-             Data Access Layer
-                    |
-                    v
-               PostgreSQL
+Client
+  |
+  v
+FastAPI Application
+  |
+  +---- API Endpoints
+  |       |
+  |       +---- Procurement Project Operations
+  |       +---- Procurement Project Item Operations
+  |
+  +---- Pydantic Schemas
+  |       |
+  |       +---- Request Validation
+  |       +---- Response Serialization
+  |
+  +---- SQLAlchemy ORM Models
+  |       |
+  |       +---- ProcurementProject
+  |       +---- ProcurementProjectItem
+  |
+  +---- Database Session Management
+          |
+          v
+       PostgreSQL
 ```
 
-The architecture will evolve as the project develops.
+### Architecture Responsibilities
+
+- **FastAPI:** Handles HTTP requests, endpoint execution, and dependency injection.
+- **Pydantic Schemas:** Validate incoming request data and define API response structures.
+- **SQLAlchemy Models:** Represent database entities and their relationships.
+- **Database Module:** Creates the database engine and manages database sessions.
+- **PostgreSQL:** Stores procurement project and product item records.
+
+The architecture will evolve as additional procurement domains are implemented.
 
 ---
 
-## 7. Configurable Procurement Framework
+## 7. Database Design
 
-Procurement requirements and evaluation criteria vary across industries, products, target markets, and customers.
+The current physical database implementation includes two core business entities:
 
-ProcureFlow aims to support configurable procurement requirements rather than enforcing one universal checklist.
-
-Examples include:
-
-- Food and beverage packaging.
-- Medical devices.
-- Electronics and electrical components.
-- Automotive and industrial components.
-- Textiles and apparel.
-
-Different procurement projects may require different compliance standards, certification evidence, quality criteria, inspection procedures, and cost structures.
-
-The platform will use configurable requirement templates and project-specific criteria to accommodate these differences.
-
-Actual regulatory applicability must be determined according to the relevant product, intended use, and target market.
-
----
-
-## 8. Global Supplier Data Design
-
-ProcureFlow uses a unified global supplier management model.
-
-Supplier records may include:
-
-| Field | Description |
+| Table | Responsibility |
 |---|---|
-| Supplier Name | Company or supplier name |
-| Country | Supplier's country |
-| City | Supplier's city |
-| Industry | Supplier's industry |
-| Products | Products or services offered |
-| Manufacturing Capabilities | Production processes and capabilities |
-| Certifications | Relevant supplier certifications |
-| Quality Information | Quality systems and inspection records |
-| Contact Information | Business and contact details |
-| Performance | Historical supplier performance |
+| `procurement_projects` | Stores procurement project records |
+| `procurement_project_items` | Stores product items belonging to procurement projects |
 
-Supplier information will be connected to related records such as certifications, compliance evidence, quality inspections, factory audits, quotations, purchase orders, and risk assessments.
+### Database Design Principles
 
-A unified supplier model allows the platform to manage suppliers worldwide without creating separate supplier databases for individual countries.
+The broader database design establishes the following principles for future implementation:
 
----
+- Data integrity through API validation, business rules, and database constraints.
+- Separation of reusable supplier master data and project-specific evaluations.
+- Preservation of historical business records.
+- Versioning of important business evidence and requirements.
+- Transactional consistency for related database operations.
+- Human-controlled qualification and selection decisions.
 
-## 9. Project Structure
+The logical database design includes additional planned entities for suppliers, factories, compliance evidence, assessments, quotations, and supplier selection.
 
-```text
-procureflow/
-|-- app/
-|   |-- __init__.py
-|   `-- main.py
-|
-|-- tests/
-|   `-- test_main.py
-|
-|-- docs/
-|-- .gitignore
-|-- requirements.txt
-`-- README.md
-```
+Their inclusion in the design document does not mean they have already been implemented.
 
-The project structure will evolve as additional modules and documentation are implemented.
+See [Database Design](docs/DATABASE_DESIGN.md) for the detailed specification.
 
 ---
 
-## 10. Installation
+## 8. Project Documentation
+
+| Document | Description |
+|---|---|
+| [Product Requirements Document](docs/PRD.md) | Product vision, target users, procurement workflow, scope, and business requirements |
+| [Database Design](docs/DATABASE_DESIGN.md) | Logical database architecture, entity relationships, integrity principles, and implementation boundaries |
+
+---
+
+## 9. Installation and Setup
 
 ### Prerequisites
 
-- Python 3.15.2 (currently verified development environment).
-- Git.
+- Python 3.15.2
+- PostgreSQL
+- Git
 
-### Clone the repository
+### 9.1 Clone the Repository
 
 ```bash
 git clone <repository-url>
 cd procureflow
 ```
 
-### Create a virtual environment
-
-```bash
-python -m venv .venv
-```
-
-### Activate the virtual environment
+### 9.2 Create a Virtual Environment
 
 Windows PowerShell:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
-### Install dependencies
+### 9.3 Install Dependencies
 
-```bash
+```powershell
 python -m pip install -r requirements.txt
 ```
 
----
+### 9.4 Configure Environment Variables
 
-## 11. Running the Application
+Create a `.env` file in the project root directory.
 
-The FastAPI application entry point will be:
+Configure the following variables using your own PostgreSQL credentials:
 
-```text
-app/main.py
+```env
+DB_USER=your_database_user
+DB_PASSWORD=your_database_password
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=procureflow_dev
 ```
 
-Once the application foundation is implemented, start the development server with:
+The application loads these values through `python-dotenv`.
 
-```bash
+Do not commit database passwords or other secrets to Git.
+
+### 9.5 Prepare PostgreSQL
+
+Create the development database and configure a PostgreSQL user with the required database permissions.
+
+The database name must match `DB_NAME` in your local `.env` file.
+
+The automated tests use a separate database named:
+
+```text
+procureflow_test
+```
+
+This test database must be created before running the test suite.
+
+---
+
+## 10. Running the Application
+
+Start the development server:
+
+```powershell
 uvicorn app.main:app --reload
 ```
 
-API documentation will be available at:
+The API will be available at:
 
 ```text
-http://127.0.0.1:8000/docs
+http://127.0.0.1:8000
 ```
+
+### Interactive API Documentation
+
+FastAPI provides interactive API documentation at:
+
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 
 ---
 
-## 12. Testing
+## 11. Running Automated Tests
 
-The project uses Pytest for automated testing.
+Run the complete test suite:
 
-Run the test suite with:
-
-```bash
-pytest
+```powershell
+python -m pytest -q
 ```
 
-Automated tests will be developed alongside application features to verify business logic, API behavior, data validation, and system reliability.
+The test suite uses a dedicated PostgreSQL test database rather than the development database.
+
+The test fixtures use transaction isolation and rollback to keep individual tests independent.
+
+### Current Test Coverage
+
+Tests cover:
+
+- Database connectivity.
+- Procurement project creation.
+- Project listing and pagination.
+- Project detail retrieval.
+- Project status updates.
+- Product item creation.
+- Partial product item updates.
+- Product item deletion.
+- Request validation.
+- Missing resource handling.
+- Cross-project item access protection.
+- Database persistence and transactional behavior.
+
+The current development milestone has reached **45 passing automated tests**.
+
+Run the test command above to verify the current result.
+
+---
+
+## 12. Project Structure
+
+```text
+procureflow/
+|
+|-- app/
+|   |-- __init__.py
+|   |-- main.py
+|   |
+|   |-- db/
+|   |   |-- __init__.py
+|   |   |-- base.py
+|   |   `-- database.py
+|   |
+|   |-- models/
+|   |   |-- __init__.py
+|   |   |-- procurement_project.py
+|   |   `-- procurement_project_item.py
+|   |
+|   `-- schemas/
+|       |-- __init__.py
+|       `-- procurement_project.py
+|
+|-- tests/
+|   |-- conftest.py
+|   |-- test_database_connection.py
+|   |-- test_main.py
+|   `-- test_procurement_project_item.py
+|
+|-- docs/
+|   |-- PRD.md
+|   `-- DATABASE_DESIGN.md
+|
+|-- .gitignore
+|-- requirements.txt
+`-- README.md
+```
 
 ---
 
 ## 13. Development Roadmap
 
-- [x] Python development environment setup.
-- [x] Initial project structure.
-- [x] Dependency installation and verification.
-- [x] Git repository initialization.
-- [ ] Product requirements documentation (PRD).
-- [ ] System architecture documentation.
-- [ ] FastAPI application foundation.
-- [ ] Database architecture and integration.
-- [ ] Global supplier management API.
-- [ ] Supplier qualification and compliance records.
-- [ ] Certification and verification workflows.
-- [ ] Quality management and factory audit records.
-- [ ] Product and sample evaluation.
-- [ ] Dynamic procurement cost analysis.
-- [ ] Quotation management and comparison.
-- [ ] Customer-specific supplier evaluation.
-- [ ] Purchase order management.
-- [ ] Supply chain risk management.
-- [ ] Automated testing.
-- [ ] Docker deployment.
-- [ ] AI-powered supplier analysis.
-- [ ] RAG-based procurement knowledge assistant.
-- [ ] AI procurement agent.
+### Phase 1 — Backend Foundation
+
+- [x] Project structure and dependency setup.
+- [x] FastAPI application foundation.
+- [x] PostgreSQL connection and SQLAlchemy integration.
+- [x] Core procurement project models.
+- [x] Procurement project creation.
+- [x] Paginated project listing.
+- [x] Project detail retrieval.
+- [x] Project status updates.
+- [x] Product item creation.
+- [x] Product item partial updates.
+- [x] Product item deletion.
+- [x] Automated API and database tests.
+- [x] Product requirements document.
+- [x] Database design baseline.
+
+### Phase 2 — Supplier Management
+
+- [ ] Supplier master records.
+- [ ] Supplier contact management.
+- [ ] Supplier and procurement project relationships.
+- [ ] Factory and manufacturing facility records.
+- [ ] Existing supplier registration and management.
+
+### Phase 3 — Qualification and Evidence
+
+- [ ] Project-specific supplier qualification.
+- [ ] Compliance requirements.
+- [ ] Evidence document management.
+- [ ] Evidence versioning and verification.
+- [ ] Factory capability assessments.
+- [ ] Sample evaluation and production validation.
+
+### Phase 4 — Commercial Evaluation
+
+- [ ] Supplier quotation management.
+- [ ] Commercial comparison.
+- [ ] Total Cost of Ownership (TCO) analysis.
+- [ ] Supplier selection decisions.
+- [ ] Qualified backup supplier management.
+
+### Phase 5 — Procurement Intelligence
+
+- [ ] Supplier risk assessment.
+- [ ] Supply chain resilience analysis.
+- [ ] AI-assisted document extraction.
+- [ ] AI-assisted supplier research.
+- [ ] AI-assisted procurement analysis.
+
+### Phase 6 — Frontend and Deployment
+
+- [ ] Frontend application.
+- [ ] Authentication and authorization.
+- [ ] Docker-based deployment.
+- [ ] Production environment configuration.
+- [ ] Monitoring and operational improvements.
 
 ---
 
 ## 14. Project Goals
 
-ProcureFlow is being developed as a practical software engineering portfolio project focused on real-world global procurement challenges.
+ProcureFlow is being developed as both a practical procurement software project and a software engineering portfolio project.
 
-The project aims to demonstrate practical capabilities in:
+The development process emphasizes:
 
-- Python backend development.
-- RESTful API design.
-- Relational database modeling.
-- Configuration-driven business logic.
-- Procurement workflow design.
-- Automated testing and debugging.
-- Software architecture and version control.
-- AI application development and integration.
+- Realistic business requirements.
+- Clear database and API design.
+- Data integrity and transaction management.
+- Automated testing.
+- Incremental development.
+- Version-controlled implementation.
+- Traceable technical decisions.
 
-The long-term vision is to build a configurable global procurement intelligence platform that helps businesses qualify suppliers, evaluate sourcing options, manage procurement costs, and improve supply chain resilience.
-
----
-
-**Built with Python, FastAPI, and a focus on intelligent global procurement.**
+The goal is to build a maintainable procurement backend first, then expand it into a broader global procurement intelligence platform.
