@@ -317,6 +317,68 @@ def test_get_project_api_success(db_session):
     }
 
 
+def test_get_project_api_orders_items_by_id(db_session):
+    project = ProcurementProject(
+        project_code="PF-2026-ITEM001",
+        project_name="Item Ordering Test",
+        status="draft",
+    )
+
+    db_session.add(project)
+    db_session.flush()
+
+    same_timestamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    items = [
+        ProcurementProjectItem(
+            id=900000003,
+            project_id=project.id,
+            product_name="Product 1",
+            quantity=Decimal("100"),
+            unit_of_measure="pcs",
+            created_at=same_timestamp,
+            updated_at=same_timestamp,
+        ),
+        ProcurementProjectItem(
+            id=900000002,
+            project_id=project.id,
+            product_name="Product 2",
+            quantity=Decimal("100"),
+            unit_of_measure="pcs",
+            created_at=same_timestamp,
+            updated_at=same_timestamp,
+        ),
+        ProcurementProjectItem(
+            id=900000001,
+            project_id=project.id,
+            product_name="Product 3",
+            quantity=Decimal("100"),
+            unit_of_measure="pcs",
+            created_at=same_timestamp,
+            updated_at=same_timestamp,
+        ),
+    ]
+
+    db_session.add_all(items)
+    db_session.flush()
+
+    expected_names = [
+        "Product 3",
+        "Product 2",
+        "Product 1",
+    ]
+
+    response = client.get(
+        f"/procurement-projects/{project.id}"
+    )
+
+    assert response.status_code == 200
+    assert [
+        item["product_name"]
+        for item in response.json()["items"]
+    ] == expected_names
+
+
 def test_get_project_api_not_found(db_session):
     response = client.get("/procurement-projects/999999")
 

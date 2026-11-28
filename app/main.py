@@ -89,8 +89,10 @@ def get_procurement_project(
         )
 
     # 3. Find all items belonging to the project.
-    statement = select(ProcurementProjectItem).where(
-        ProcurementProjectItem.project_id == project_id
+    statement = (
+        select(ProcurementProjectItem)
+        .where(ProcurementProjectItem.project_id == project_id)
+        .order_by(ProcurementProjectItem.id.asc())
     )
 
     items = db.scalars(statement).all()
