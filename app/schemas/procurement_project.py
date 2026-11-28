@@ -16,7 +16,11 @@ ProjectStatus = Literal[
 
 class ProcurementProjectItemCreate(BaseModel):
     product_name: str = Field(min_length=1, max_length=200)
-    quantity: Decimal = Field(gt=0)
+    quantity: Decimal = Field(
+        gt=0,
+        max_digits=18,
+        decimal_places=4,
+    )
     unit_of_measure: str = Field(min_length=1, max_length=30)
 
 
@@ -29,6 +33,8 @@ class ProcurementProjectItemUpdate(BaseModel):
     quantity: Decimal | None = Field(
         default=None,
         gt=0,
+        max_digits=18,
+        decimal_places=4,
     )
     unit_of_measure: str | None = Field(
         default=None,
