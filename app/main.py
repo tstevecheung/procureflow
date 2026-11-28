@@ -46,7 +46,10 @@ def list_procurement_projects(
 ):
     statement = (
         select(ProcurementProject)
-        .order_by(ProcurementProject.created_at.desc())
+        .order_by(
+            ProcurementProject.created_at.desc(),
+            ProcurementProject.id.desc(),
+        )
         .offset(skip)
         .limit(limit)
     )

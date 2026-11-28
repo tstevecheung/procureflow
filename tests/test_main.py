@@ -236,6 +236,41 @@ def test_list_projects_api_empty(db_session):
     assert response.json() == []
 
 
+def test_list_projects_api_uses_id_as_tiebreaker(db_session):
+    same_timestamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    projects = [
+        ProcurementProject(
+            project_code=f"PF-2026-TEST{i:03d}",
+            project_name=f"Project {i}",
+            status="draft",
+            created_at=same_timestamp,
+            updated_at=same_timestamp,
+        )
+        for i in range(1, 4)
+    ]
+
+    db_session.add_all(projects)
+    db_session.flush()
+
+    expected_names = [
+        "Project 3",
+        "Project 2",
+        "Project 1",
+    ]
+
+    response = client.get(
+        "/procurement-projects",
+        params={"skip": 0, "limit": 3},
+    )
+
+    assert response.status_code == 200
+    assert [
+        project["project_name"]
+        for project in response.json()
+    ] == expected_names
+
+
 def test_get_project_api_success(db_session):
     # Create a project with two items.
     create_response = client.post(
