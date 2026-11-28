@@ -365,7 +365,7 @@ Tests cover:
 - Cross-project item access protection.
 - Database persistence and transactional behavior.
 
-The current development milestone has reached **45 passing automated tests**.
+The current development milestone has reached **56 passing automated tests**.
 
 Run the test command above to verify the current result.
 
@@ -398,7 +398,8 @@ procureflow/
 |   |-- conftest.py
 |   |-- test_database_connection.py
 |   |-- test_main.py
-|   `-- test_procurement_project_item.py
+|   |-- test_procurement_project_item.py
+|   `-- test_schemas.py
 |
 |-- docs/
 |   |-- PRD.md
