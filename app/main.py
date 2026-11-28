@@ -213,6 +213,42 @@ def update_procurement_project_item(
     )
 
 
+@app.delete(
+    "/procurement-projects/{project_id}/items/{item_id}",
+    status_code=204,
+)
+def delete_procurement_project_item(
+    project_id: int,
+    item_id: int,
+    db: Session = Depends(get_db),
+):
+    # Find the item within the specified project.
+    item_record = db.scalar(
+        select(ProcurementProjectItem).where(
+            ProcurementProjectItem.id == item_id,
+            ProcurementProjectItem.project_id == project_id,
+        )
+    )
+
+    # Return 404 if the item does not exist in this project.
+    if item_record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Procurement project item not found",
+        )
+
+    try:
+        # Delete the item.
+        db.delete(item_record)
+
+        # Commit the transaction.
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
+
+
 @app.patch(
     "/procurement-projects/{project_id}/status",
     response_model=ProcurementProjectListItem,

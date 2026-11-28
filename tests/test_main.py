@@ -594,6 +594,86 @@ def test_update_project_item_api_empty_request(db_session):
     assert item.product_name == "Original Product"
 
 
+def test_delete_project_item_api_success(db_session):
+    project = ProcurementProject(
+        project_code="PF-2026-TEST-DELETE",
+        project_name="Test Delete Project",
+    )
+    db_session.add(project)
+    db_session.flush()
+
+    item = ProcurementProjectItem(
+        project_id=project.id,
+        product_name="Product To Delete",
+        quantity=Decimal("10"),
+        unit_of_measure="pcs",
+    )
+    db_session.add(item)
+    db_session.commit()
+
+    item_id = item.id
+
+    response = client.delete(
+        f"/procurement-projects/{project.id}/items/{item_id}"
+    )
+
+    assert response.status_code == 204
+    assert response.content == b""
+
+    deleted_item = db_session.get(ProcurementProjectItem, item_id)
+    assert deleted_item is None
+
+
+def test_delete_project_item_api_not_found(db_session):
+    project = ProcurementProject(
+        project_code="PF-2026-TEST-DELETE-NOT-FOUND",
+        project_name="Test Delete Not Found",
+    )
+    db_session.add(project)
+    db_session.commit()
+
+    response = client.delete(
+        f"/procurement-projects/{project.id}/items/999999"
+    )
+
+    assert response.status_code == 404
+
+
+def test_delete_project_item_api_wrong_project(db_session):
+    project_1 = ProcurementProject(
+        project_code="PF-2026-TEST-DELETE-OWNER-1",
+        project_name="Delete Project One",
+    )
+    project_2 = ProcurementProject(
+        project_code="PF-2026-TEST-DELETE-OWNER-2",
+        project_name="Delete Project Two",
+    )
+
+    db_session.add_all([project_1, project_2])
+    db_session.flush()
+
+    item = ProcurementProjectItem(
+        project_id=project_1.id,
+        product_name="Protected Product",
+        quantity=Decimal("10"),
+        unit_of_measure="pcs",
+    )
+    db_session.add(item)
+    db_session.commit()
+
+    item_id = item.id
+
+    response = client.delete(
+        f"/procurement-projects/{project_2.id}/items/{item_id}"
+    )
+
+    assert response.status_code == 404
+
+    existing_item = db_session.get(ProcurementProjectItem, item_id)
+    assert existing_item is not None
+    assert existing_item.product_name == "Protected Product"
+
+
 def test_update_project_status_api_success(db_session):
     # Create a project.
     create_response = client.post(
