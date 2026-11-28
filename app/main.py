@@ -9,6 +9,8 @@ from app.models.procurement_project import ProcurementProject
 from app.models.procurement_project_item import ProcurementProjectItem
 from app.schemas.procurement_project import (
     ProcurementProjectCreate,
+    ProcurementProjectItemCreate,
+    ProcurementProjectItemResponse,
     ProcurementProjectListItem,
     ProcurementProjectResponse,
     ProcurementProjectStatusUpdate,
@@ -107,6 +109,57 @@ def get_procurement_project(
             }
             for item in items
         ],
+    )
+
+
+@app.post(
+    "/procurement-projects/{project_id}/items",
+    response_model=ProcurementProjectItemResponse,
+    status_code=201,
+)
+def add_procurement_project_item(
+    project_id: int,
+    item: ProcurementProjectItemCreate,
+    db: Session = Depends(get_db),
+):
+    # 1. Find the parent project.
+    project = db.get(ProcurementProject, project_id)
+
+    # 2. Return 404 if the project does not exist.
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Procurement project not found",
+        )
+
+    try:
+        # 3. Create the new project item.
+        item_record = ProcurementProjectItem(
+            project_id=project.id,
+            product_name=item.product_name,
+            quantity=item.quantity,
+            unit_of_measure=item.unit_of_measure,
+        )
+
+        # 4. Add the item to the database session.
+        db.add(item_record)
+
+        # 5. Commit the transaction.
+        db.commit()
+
+        # 6. Refresh the item record.
+        db.refresh(item_record)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    # 7. Return the created item.
+    return ProcurementProjectItemResponse(
+        id=item_record.id,
+        product_name=item_record.product_name,
+        quantity=item_record.quantity,
+        unit_of_measure=item_record.unit_of_measure,
     )
 
 

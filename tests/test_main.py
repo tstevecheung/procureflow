@@ -313,6 +313,118 @@ def test_get_project_api_without_items(db_session):
     assert project_data["items"] == []
 
 
+def test_add_project_item_api_success(db_session):
+    # 1. Create a parent project.
+    create_response = client.post(
+        "/procurement-projects",
+        json={
+            "project_name": "Add Item Test",
+            "items": [
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "1000",
+                    "unit_of_measure": "pcs",
+                }
+            ],
+        },
+    )
+
+    assert create_response.status_code == 201
+
+    project_id = create_response.json()["id"]
+
+    # 2. Add a new item to the project.
+    response = client.post(
+        f"/procurement-projects/{project_id}/items",
+        json={
+            "product_name": "Bottle Cap",
+            "quantity": "5000",
+            "unit_of_measure": "pcs",
+        },
+    )
+
+    assert response.status_code == 201
+
+    item_data = response.json()
+
+    assert item_data["id"] is not None
+    assert item_data["product_name"] == "Bottle Cap"
+    assert Decimal(item_data["quantity"]) == Decimal("5000")
+    assert item_data["unit_of_measure"] == "pcs"
+
+    # 3. Verify the item was saved in the database.
+    saved_item = db_session.get(
+        ProcurementProjectItem,
+        item_data["id"],
+    )
+
+    assert saved_item is not None
+    assert saved_item.project_id == project_id
+    assert saved_item.product_name == "Bottle Cap"
+
+
+def test_add_project_item_api_not_found(db_session):
+    response = client.post(
+        "/procurement-projects/999999/items",
+        json={
+            "product_name": "Bottle Cap",
+            "quantity": "5000",
+            "unit_of_measure": "pcs",
+        },
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Procurement project not found"
+
+
+def test_add_project_item_api_invalid_quantity(db_session):
+    # 1. Create a parent project.
+    create_response = client.post(
+        "/procurement-projects",
+        json={
+            "project_name": "Invalid Item Test",
+            "items": [
+                {
+                    "product_name": "HDPE Bottle",
+                    "quantity": "1000",
+                    "unit_of_measure": "pcs",
+                }
+            ],
+        },
+    )
+
+    assert create_response.status_code == 201
+
+    project_id = create_response.json()["id"]
+
+    # 2. Count existing items before the request.
+    items_before = db_session.scalars(
+        select(ProcurementProjectItem).where(
+            ProcurementProjectItem.project_id == project_id
+        )
+    ).all()
+
+    # 3. Try to add an item with zero quantity.
+    response = client.post(
+        f"/procurement-projects/{project_id}/items",
+        json={
+            "product_name": "Bottle Cap",
+            "quantity": "0",
+            "unit_of_measure": "pcs",
+        },
+    )
+
+    assert response.status_code == 422
+
+    # 4. Verify that no new item was saved.
+    items_after = db_session.scalars(
+        select(ProcurementProjectItem).where(
+            ProcurementProjectItem.project_id == project_id
+        )
+    ).all()
+
+    assert len(items_after) == len(items_before)
+
 
 def test_update_project_status_api_success(db_session):
     # Create a project.
