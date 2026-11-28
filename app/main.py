@@ -14,6 +14,7 @@ from app.schemas.procurement_project import (
     ProcurementProjectListItem,
     ProcurementProjectResponse,
     ProcurementProjectStatusUpdate,
+    ProcurementProjectItemUpdate,
 )
 
 app = FastAPI()
@@ -155,6 +156,55 @@ def add_procurement_project_item(
         raise
 
     # 7. Return the created item.
+    return ProcurementProjectItemResponse(
+        id=item_record.id,
+        product_name=item_record.product_name,
+        quantity=item_record.quantity,
+        unit_of_measure=item_record.unit_of_measure,
+    )
+
+
+@app.patch(
+    "/procurement-projects/{project_id}/items/{item_id}",
+    response_model=ProcurementProjectItemResponse,
+)
+def update_procurement_project_item(
+    project_id: int,
+    item_id: int,
+    item_update: ProcurementProjectItemUpdate,
+    db: Session = Depends(get_db),
+):
+    # Find the item within the specified project.
+    item_record = db.scalar(
+        select(ProcurementProjectItem).where(
+            ProcurementProjectItem.id == item_id,
+            ProcurementProjectItem.project_id == project_id,
+        )
+    )
+
+    # Return 404 if the item does not exist in this project.
+    if item_record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Procurement project item not found",
+        )
+
+    try:
+        # Get only the fields provided by the client.
+        update_data = item_update.model_dump(exclude_unset=True)
+
+        # Apply the provided changes.
+        for field_name, field_value in update_data.items():
+            setattr(item_record, field_name, field_value)
+
+        # Save the changes.
+        db.commit()
+        db.refresh(item_record)
+
+    except Exception:
+        db.rollback()
+        raise
+
     return ProcurementProjectItemResponse(
         id=item_record.id,
         product_name=item_record.product_name,

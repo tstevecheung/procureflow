@@ -426,6 +426,174 @@ def test_add_project_item_api_invalid_quantity(db_session):
     assert len(items_after) == len(items_before)
 
 
+def test_update_project_item_api_success(db_session):
+    project = ProcurementProject(
+        project_code="PF-2026-TEST-UPDATE",
+        project_name="Test Update Project",
+    )
+    db_session.add(project)
+    db_session.flush()
+
+    item = ProcurementProjectItem(
+        project_id=project.id,
+        product_name="Original Product",
+        quantity=Decimal("10"),
+        unit_of_measure="pcs",
+    )
+    db_session.add(item)
+    db_session.commit()
+
+    response = client.patch(
+        f"/procurement-projects/{project.id}/items/{item.id}",
+        json={
+            "product_name": "Updated Product",
+            "quantity": 20,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["product_name"] == "Updated Product"
+    assert Decimal(response.json()["quantity"]) == Decimal("20")
+    assert response.json()["unit_of_measure"] == "pcs"
+
+    db_session.refresh(item)
+    assert item.product_name == "Updated Product"
+    assert item.quantity == Decimal("20")
+
+
+def test_update_project_item_api_partial_update(db_session):
+    project = ProcurementProject(
+        project_code="PF-2026-TEST-PARTIAL",
+        project_name="Test Partial Update",
+    )
+    db_session.add(project)
+    db_session.flush()
+
+    item = ProcurementProjectItem(
+        project_id=project.id,
+        product_name="Original Product",
+        quantity=Decimal("10"),
+        unit_of_measure="pcs",
+    )
+    db_session.add(item)
+    db_session.commit()
+
+    response = client.patch(
+        f"/procurement-projects/{project.id}/items/{item.id}",
+        json={"quantity": 30},
+    )
+
+    assert response.status_code == 200
+    assert Decimal(response.json()["quantity"]) == Decimal("30")
+    assert response.json()["product_name"] == "Original Product"
+    assert response.json()["unit_of_measure"] == "pcs"
+
+
+def test_update_project_item_api_wrong_project(db_session):
+    project_1 = ProcurementProject(
+        project_code="PF-2026-TEST-OWNER-1",
+        project_name="Project One",
+    )
+    project_2 = ProcurementProject(
+        project_code="PF-2026-TEST-OWNER-2",
+        project_name="Project Two",
+    )
+
+    db_session.add_all([project_1, project_2])
+    db_session.flush()
+
+    item = ProcurementProjectItem(
+        project_id=project_1.id,
+        product_name="Original Product",
+        quantity=Decimal("10"),
+        unit_of_measure="pcs",
+    )
+    db_session.add(item)
+    db_session.commit()
+
+    response = client.patch(
+        f"/procurement-projects/{project_2.id}/items/{item.id}",
+        json={"product_name": "Unauthorized Change"},
+    )
+
+    assert response.status_code == 404
+
+    db_session.refresh(item)
+    assert item.product_name == "Original Product"
+
+
+def test_update_project_item_api_item_not_found(db_session):
+    project = ProcurementProject(
+        project_code="PF-2026-TEST-NOT-FOUND",
+        project_name="Test Item Not Found",
+    )
+    db_session.add(project)
+    db_session.commit()
+
+    response = client.patch(
+        f"/procurement-projects/{project.id}/items/999999",
+        json={"product_name": "Updated Product"},
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_project_item_api_invalid_quantity(db_session):
+    project = ProcurementProject(
+        project_code="PF-2026-TEST-INVALID-QTY",
+        project_name="Test Invalid Quantity",
+    )
+    db_session.add(project)
+    db_session.flush()
+
+    item = ProcurementProjectItem(
+        project_id=project.id,
+        product_name="Original Product",
+        quantity=Decimal("10"),
+        unit_of_measure="pcs",
+    )
+    db_session.add(item)
+    db_session.commit()
+
+    response = client.patch(
+        f"/procurement-projects/{project.id}/items/{item.id}",
+        json={"quantity": 0},
+    )
+
+    assert response.status_code == 422
+
+    db_session.refresh(item)
+    assert item.quantity == Decimal("10")
+
+
+def test_update_project_item_api_empty_request(db_session):
+    project = ProcurementProject(
+        project_code="PF-2026-TEST-EMPTY",
+        project_name="Test Empty Update",
+    )
+    db_session.add(project)
+    db_session.flush()
+
+    item = ProcurementProjectItem(
+        project_id=project.id,
+        product_name="Original Product",
+        quantity=Decimal("10"),
+        unit_of_measure="pcs",
+    )
+    db_session.add(item)
+    db_session.commit()
+
+    response = client.patch(
+        f"/procurement-projects/{project.id}/items/{item.id}",
+        json={},
+    )
+
+    assert response.status_code == 422
+
+    db_session.refresh(item)
+    assert item.product_name == "Original Product"
+
+
 def test_update_project_status_api_success(db_session):
     # Create a project.
     create_response = client.post(
